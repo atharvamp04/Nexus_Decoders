@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Playback Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .video-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        video {
+            width: 100%;
+            max-width: 640px;
+            height: auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .info { background-color: #d1ecf1; color: #0c5460; }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background-color: #0056b3; }
+        .video-info {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-family: monospace;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎥 Video Playback Test</h1>
+    
+    <div class="video-container">
+        <h2>Test Video - Session 40</h2>
+        <div id="status" class="status info">Loading video...</div>
+        
+        <video id="testVideo" controls>
+            <source src="/api/files/video/40" type="video/mp4">
+            Your browser does not support the video tag.
+        </video>
+        
+        <div class="video-info" id="videoInfo">
+            Video information will appear here...
+        </div>
+        
+        <div style="margin-top: 20px;">
+            <button onclick="testVideoPlayback()">Test Playback</button>
+            <button onclick="testVideoSeek()">Test Seeking</button>
+            <button onclick="testVideoVolume()">Test Volume</button>
+            <button onclick="checkVideoSupport()">Check Browser Support</button>
+        </div>
+    </div>
+
+    <div class="video-container">
+        <h2>Test Other Sessions</h2>
+        <p>Try accessing different session videos:</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+            <button onclick="loadVideo(1)">Session 1</button>
+            <button onclick="loadVideo(2)">Session 2</button>
+            <button onclick="loadVideo(25)">Session 25</button>
+            <button onclick="loadVideo(9999)">Session 9999</button>
+        </div>
+        <video id="otherVideo" controls style="margin-top: 10px;">
+            <source src="" type="video/mp4">
+        </video>
+    </div>
+
+    <script>
+        const video = document.getElementById('testVideo');
+        const status = document.getElementById('status');
+        const videoInfo = document.getElementById('videoInfo');
+        const otherVideo = document.getElementById('otherVideo');
+
+        // Video event listeners
+        video.addEventListener('loadstart', () => updateStatus('Loading video...', 'info'));
+        video.addEventListener('loadeddata', () => {
+            updateStatus('Video loaded successfully!', 'success');
+            updateVideoInfo();
+        });
+        video.addEventListener('error', (e) => {
+            updateStatus(`Video error: ${e.message || 'Unknown error'}`, 'error');
+            console.error('Video error:', e);
+        });
+        video.addEventListener('canplay', () => updateStatus('Video can play!', 'success'));
+        video.addEventListener('stalled', () => updateStatus('Video stalled...', 'error'));
+
+        function updateStatus(message, type) {
+            status.textContent = message;
+            status.className = `status ${type}`;
+        }
+
+        function updateVideoInfo() {
+            const info = {
+                'Duration': `${video.duration.toFixed(2)} seconds`,
+                'Video Size': `${video.videoWidth}x${video.videoHeight}`,
+                'Current Time': `${video.currentTime.toFixed(2)} seconds`,
+                'Ready State': video.readyState,
+                'Network State': video.networkState
+            };
+            
+            videoInfo.innerHTML = Object.entries(info)
+                .map(([key, value]) => `<div><strong>${key}:</strong> ${value}</div>`)
+                .join('');
+        }
+
+        function testVideoPlayback() {
+            video.play().then(() => {
+                updateStatus('Video playing successfully!', 'success');
+            }).catch(e => {
+                updateStatus(`Play failed: ${e.message}`, 'error');
+            });
+        }
+
+        function testVideoSeek() {
+            video.currentTime = video.duration / 2;
+            updateStatus(`Seeked to ${video.currentTime.toFixed(2)} seconds`, 'info');
+        }
+
+        function testVideoVolume() {
+            video.volume = 0.5;
+            updateStatus('Volume set to 50%', 'info');
+        }
+
+        function checkVideoSupport() {
+            const support = {
+                'MP4 Support': video.canPlayType('video/mp4'),
+                'WebM Support': video.canPlayType('video/webm'),
+                'H.264 Support': video.canPlayType('video/mp4; codecs="avc1.42E01E"'),
+                'Browser': navigator.userAgent
+            };
+            
+            alert(JSON.stringify(support, null, 2));
+        }
+
+        function loadVideo(sessionId) {
+            const videoSrc = `/api/files/video/${sessionId}`;
+            otherVideo.src = videoSrc;
+            otherVideo.load();
+            
+            updateStatus(`Loading session ${sessionId}...`, 'info');
+            
+            otherVideo.addEventListener('loadeddata', function() {
+                updateStatus(`Session ${sessionId} loaded!`, 'success');
+            }, { once: true });
+            
+            otherVideo.addEventListener('error', function(e) {
+                updateStatus(`Session ${sessionId} failed to load`, 'error');
+            }, { once: true });
+        }
+
+        // Update video info periodically
+        setInterval(updateVideoInfo, 1000);
+    </script>
+</body>
+</html>
